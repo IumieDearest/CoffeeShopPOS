@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Dark mode uses the same light coffee theme, so the app always looks like the design. -->
+    <style name="Theme.CoffeeShopPOS" parent="Theme.Material3.Light.NoActionBar">
+        <item name="colorPrimary">@color/caramel</item>
+        <item name="colorOnPrimary">@color/white</item>
+        <item name="colorPrimaryContainer">@color/latte</item>
+        <item name="colorOnPrimaryContainer">@color/espresso</item>
+        <item name="colorSecondary">@color/espresso</item>
+        <item name="colorOnSecondary">@color/white</item>
+        <item name="colorSecondaryContainer">@color/latte</item>
+        <item name="colorOnSecondaryContainer">@color/espresso</item>
+        <item name="colorSurface">@color/white</item>
+        <item name="colorOnSurface">@color/espresso</item>
+        <item name="colorOutline">@color/input_border</item>
+        <item name="android:colorBackground">@color/cream</item>
+        <item name="android:textColorPrimary">@color/espresso</item>
+        <item name="android:windowLightStatusBar">true</item>
+    </style>
+</resources>
