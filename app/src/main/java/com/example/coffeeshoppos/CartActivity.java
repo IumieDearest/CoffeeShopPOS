@@ -237,7 +237,8 @@ public class CartActivity extends AppCompatActivity {
         Order order = new Order();
         order.number = AppData.nextOrderNumber;
         order.cashier = AppData.currentUser;
-        order.dateTime = new SimpleDateFormat("MMM d, yyyy  h:mm a", Locale.US).format(new Date());
+        order.timestamp = System.currentTimeMillis(); // the exact time now (used by the admin reports)
+        order.dateTime = new SimpleDateFormat("MMM d, yyyy  h:mm a", Locale.US).format(new Date(order.timestamp));
         order.orderType = orderType;
         order.paymentMethod = paymentMethod;
         order.items = new ArrayList<>(AppData.cart); // copy the cart items into the order

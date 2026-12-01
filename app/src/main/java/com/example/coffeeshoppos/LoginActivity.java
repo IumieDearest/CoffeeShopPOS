@@ -17,7 +17,9 @@ import com.google.android.material.textfield.TextInputEditText;
 /**
  * SCREEN 1: Login
  * The cashier (or admin) types a username and password.
- * If they match an account in AppData.USERS, we open the Menu screen.
+ * If they match an account in AppData.users:
+ *   - Admin   -> Admin Dashboard
+ *   - Cashier -> Menu (POS) screen
  */
 public class LoginActivity extends AppCompatActivity {
 
@@ -34,8 +36,8 @@ public class LoginActivity extends AppCompatActivity {
             return insets;
         });
 
-        // Put the sample drinks into the menu (only happens the first time)
-        AppData.loadSampleProducts();
+        // Put the starting accounts and sample drinks in memory (only happens the first time)
+        AppData.loadSampleData();
 
         // 1. Connect the Java variables to the views in activity_login.xml
         TextInputEditText etUsername = findViewById(R.id.etUsername);
@@ -64,13 +66,18 @@ public class LoginActivity extends AppCompatActivity {
             }
 
             // Look for a matching account. Each user is {username, password, role}
-            for (String[] user : AppData.USERS) {
+            for (String[] user : AppData.users) {
                 if (user[0].equals(username) && user[1].equals(password)) {
-                    // Found it! Remember who logged in, then go to the Menu screen
+                    // Found it! Remember who logged in
                     AppData.currentUser = user[0];
                     AppData.currentRole = user[2];
 
-                    startActivity(new Intent(LoginActivity.this, MenuActivity.class));
+                    // Admins go to the Dashboard, cashiers go straight to the Menu
+                    if (AppData.isAdmin()) {
+                        startActivity(new Intent(LoginActivity.this, AdminDashboardActivity.class));
+                    } else {
+                        startActivity(new Intent(LoginActivity.this, MenuActivity.class));
+                    }
                     finish(); // close Login so the Back button won't return here
                     return;
                 }

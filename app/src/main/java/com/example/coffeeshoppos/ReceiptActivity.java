@@ -7,23 +7,31 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import androidx.activity.EdgeToEdge;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.content.ContextCompat;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 
 import com.google.android.material.button.MaterialButton;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 /**
  * SCREEN 4: Receipt
- * Shows the order that was just paid (AppData.lastOrder).
- * The cashier can share the receipt as text or start a new order.
+ * This screen is used in 2 ways:
+ *   1. Right after paying (from the Cart)   -> shows AppData.lastOrder, button "Start New Order"
+ *   2. From the admin's Order History       -> shows the tapped order, button "Back" (+ "Void this order")
+ * Order History sends an extra called "orderIndex" (the order's position in AppData.orders).
  */
 public class ReceiptActivity extends AppCompatActivity {
 
-    private LinearLayout itemsContainer, totalsContainer;
+    private Order order;
+    private boolean fromHistory;
+    private TextView tvReceiptTitle, tvChangeDue;
+    private MaterialButton btnVoid;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -37,24 +45,35 @@ public class ReceiptActivity extends AppCompatActivity {
             return insets;
         });
 
-        Order order = AppData.lastOrder;
+        // Which order should we show?  -1 (no extra) = the order that was just paid
+        int orderIndex = getIntent().getIntExtra("orderIndex", -1);
+        fromHistory = orderIndex >= 0;
+        order = fromHistory ? AppData.orders.get(orderIndex) : AppData.lastOrder;
+
         if (order == null) { // safety check: nothing to show
             finish();
             return;
         }
 
         // 1. Connect views
-        TextView tvChangeDue = findViewById(R.id.tvChangeDue);
+        View checkCircle = findViewById(R.id.checkCircle);
+        tvReceiptTitle = findViewById(R.id.tvReceiptTitle);
+        tvChangeDue = findViewById(R.id.tvChangeDue);
         TextView tvReceiptInfo = findViewById(R.id.tvReceiptInfo);
         TextView tvDateTime = findViewById(R.id.tvDateTime);
         TextView tvServedBy = findViewById(R.id.tvServedBy);
-        itemsContainer = findViewById(R.id.itemsContainer);
-        totalsContainer = findViewById(R.id.totalsContainer);
+        LinearLayout itemsContainer = findViewById(R.id.itemsContainer);
+        LinearLayout totalsContainer = findViewById(R.id.totalsContainer);
         MaterialButton btnShare = findViewById(R.id.btnShare);
         MaterialButton btnNewOrder = findViewById(R.id.btnNewOrder);
+        btnVoid = findViewById(R.id.btnVoid);
 
         // 2. Header texts
-        tvChangeDue.setText("Change due: " + AppData.peso(order.change));
+        if (fromHistory) {
+            checkCircle.setVisibility(View.GONE);
+            btnNewOrder.setText("Back");
+        }
+        showStatus();
         tvReceiptInfo.setText("Official Receipt  ·  Order " + AppData.orderNumberText(order.number));
         tvDateTime.setText(order.dateTime + "  ·  " + order.orderType);
         tvServedBy.setText("Served by " + order.cashier + "  ·  Thank you!");
@@ -81,8 +100,9 @@ public class ReceiptActivity extends AppCompatActivity {
         btnShare.setOnClickListener(v -> {
             StringBuilder text = new StringBuilder();
             text.append("BEAN & BREW\n");
-            text.append("Order ").append(AppData.orderNumberText(order.number)).append("\n");
-            text.append(order.dateTime).append("  ·  ").append(order.orderType).append("\n\n");
+            text.append("Order ").append(AppData.orderNumberText(order.number));
+            if (order.voided) text.append("  (VOIDED)");
+            text.append("\n").append(order.dateTime).append("  ·  ").append(order.orderType).append("\n\n");
             for (CartItem item : order.items) {
                 text.append(item.quantity).append(" x ").append(item.product.name)
                         .append("  ").append(AppData.peso(item.getLineTotal())).append("\n");
@@ -101,8 +121,40 @@ public class ReceiptActivity extends AppCompatActivity {
             startActivity(Intent.createChooser(share, "Share receipt"));
         });
 
-        // 6. Start New Order: close this screen -> we go back to the Menu (the cart is already empty)
+        // 6. "Start New Order" / "Back": close this screen
+        //    (after paying, the Menu is underneath; from history, Order History is underneath)
         btnNewOrder.setOnClickListener(v -> finish());
+
+        // 7. Void (admin only): marks the order as cancelled so it's no longer counted in sales
+        btnVoid.setOnClickListener(v -> new MaterialAlertDialogBuilder(this)
+                .setTitle("Void order " + AppData.orderNumberText(order.number) + "?")
+                .setMessage("It will stay in the history but won't be counted in sales.")
+                .setNegativeButton("Cancel", null)
+                .setPositiveButton("Void", (dialog, which) -> {
+                    order.voided = true;
+                    showStatus();
+                    Toast.makeText(this, "Order voided", Toast.LENGTH_SHORT).show();
+                })
+                .show());
+    }
+
+    // Title + the line under it, and whether the Void button is shown
+    private void showStatus() {
+        if (!fromHistory) {
+            tvReceiptTitle.setText("Payment Successful");
+            tvChangeDue.setText("Change due: " + AppData.peso(order.change));
+            return;
+        }
+
+        tvReceiptTitle.setText("Order " + AppData.orderNumberText(order.number));
+        if (order.voided) {
+            tvChangeDue.setText("VOIDED");
+            tvChangeDue.setTextColor(ContextCompat.getColor(this, R.color.danger));
+            btnVoid.setVisibility(View.GONE);
+        } else {
+            tvChangeDue.setText("Paid  ·  " + order.paymentMethod);
+            btnVoid.setVisibility(AppData.isAdmin() ? View.VISIBLE : View.GONE);
+        }
     }
 
     // Adds one "label ........ value" row using item_receipt_row.xml

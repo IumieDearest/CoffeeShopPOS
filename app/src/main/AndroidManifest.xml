@@ -20,10 +20,18 @@
             </intent-filter>
         </activity>
 
+        <!-- Cashier (POS) screens -->
         <activity android:name=".MenuActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
         <activity android:name=".CartActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
         <activity android:name=".ReceiptActivity" android:exported="false" />
+
+        <!-- Admin screens -->
+        <activity android:name=".AdminDashboardActivity" android:exported="false" />
         <activity android:name=".ManageMenuActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
+        <activity android:name=".ProductFormActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
+        <activity android:name=".OrderHistoryActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
+        <activity android:name=".SalesReportActivity" android:exported="false" />
+        <activity android:name=".StaffActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
 
     </application>
 

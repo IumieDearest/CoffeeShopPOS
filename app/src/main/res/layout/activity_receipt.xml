@@ -23,8 +23,9 @@
             android:paddingEnd="20dp"
             android:paddingBottom="16dp">
 
-            <!-- Green check circle -->
+            <!-- Green check circle (hidden when viewing an old order from Order History) -->
             <FrameLayout
+                android:id="@+id/checkCircle"
                 android:layout_width="72dp"
                 android:layout_height="72dp"
                 android:background="@drawable/bg_success_circle">
@@ -39,6 +40,7 @@
             </FrameLayout>
 
             <TextView
+                android:id="@+id/tvReceiptTitle"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
@@ -148,6 +150,19 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="Share Receipt" />
+
+        <!-- Only shown to the admin when viewing a paid order from Order History -->
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnVoid"
+            style="@style/Widget.Material3.Button.TextButton"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:minHeight="48dp"
+            android:text="Void this order"
+            android:textColor="@color/danger"
+            android:textSize="15sp"
+            android:textStyle="bold"
+            android:visibility="gone" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnNewOrder"

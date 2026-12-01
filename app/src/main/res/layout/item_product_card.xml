@@ -1,28 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- One product card on the Menu screen (MenuActivity creates one per product) -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:background="@drawable/bg_card"
     android:orientation="vertical"
     android:padding="10dp">
 
-    <!-- Picture box (its color depends on the category) -->
-    <FrameLayout
-        android:id="@+id/imageBox"
+    <!-- Product photo (or the cup icon if there's no photo).
+         Its background color depends on the category. -->
+    <ImageView
+        android:id="@+id/ivProductPhoto"
         android:layout_width="match_parent"
-        android:layout_height="96dp"
-        android:background="@drawable/bg_image_box">
-
-        <ImageView
-            android:layout_width="40dp"
-            android:layout_height="40dp"
-            android:layout_gravity="center"
-            android:importantForAccessibility="no"
-            android:src="@drawable/ic_cup"
-            app:tint="@color/espresso" />
-    </FrameLayout>
+        android:layout_height="110dp"
+        android:background="@drawable/bg_image_box"
+        android:importantForAccessibility="no" />
 
     <TextView
         android:id="@+id/tvProductName"

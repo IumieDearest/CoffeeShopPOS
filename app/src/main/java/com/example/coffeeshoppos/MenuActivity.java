@@ -7,8 +7,8 @@ import android.text.TextWatcher;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.widget.EditText;
-import android.widget.FrameLayout;
 import android.widget.ImageButton;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.Space;
 import android.widget.TextView;
@@ -95,20 +95,22 @@ public class MenuActivity extends AppCompatActivity {
         btnMore.setOnClickListener(v -> {
             PopupMenu popup = new PopupMenu(MenuActivity.this, btnMore);
             if (AppData.isAdmin()) {
-                popup.getMenu().add("Manage Menu"); // only admins can edit products
+                popup.getMenu().add("Back to Dashboard"); // only admins came from the Dashboard
             }
             popup.getMenu().add("Log out");
 
             popup.setOnMenuItemClickListener(item -> {
                 String choice = item.getTitle().toString();
-                if (choice.equals("Manage Menu")) {
-                    startActivity(new Intent(MenuActivity.this, ManageMenuActivity.class));
+                if (choice.equals("Back to Dashboard")) {
+                    finish(); // the Dashboard is still open underneath
                 } else if (choice.equals("Log out")) {
                     AppData.cart.clear();        // drop the unfinished order
                     AppData.currentUser = "";
                     AppData.currentRole = "";
-                    startActivity(new Intent(MenuActivity.this, LoginActivity.class));
-                    finish();
+                    // Go to Login and close every other screen (so Back can't return here)
+                    Intent intent = new Intent(MenuActivity.this, LoginActivity.class);
+                    intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+                    startActivity(intent);
                 }
                 return true;
             });
@@ -185,19 +187,16 @@ public class MenuActivity extends AppCompatActivity {
                 View card = inflater.inflate(R.layout.item_product_card, row, false);
                 TextView tvName = card.findViewById(R.id.tvProductName);
                 TextView tvPrice = card.findViewById(R.id.tvProductPrice);
-                FrameLayout imageBox = card.findViewById(R.id.imageBox);
+                ImageView ivPhoto = card.findViewById(R.id.ivProductPhoto);
                 MaterialButton btnAdd = card.findViewById(R.id.btnAdd);
 
                 tvName.setText(product.name);
                 tvPrice.setText(AppData.peso(product.price));
                 btnAdd.setContentDescription("Add " + product.name);
 
-                // Give each category its own picture-box color
-                int colorRes = R.color.latte;
-                if (product.category.equals("Iced Coffee")) colorRes = R.color.latte_light;
-                if (product.category.equals("Non-Coffee")) colorRes = R.color.matcha;
-                if (product.category.equals("Pastries")) colorRes = R.color.pastry;
-                imageBox.getBackground().mutate().setTint(ContextCompat.getColor(this, colorRes));
+                // Category background color + the product's photo (or the cup icon if it has none)
+                ivPhoto.getBackground().mutate().setTint(ContextCompat.getColor(this, AppData.categoryColor(product.category)));
+                AppData.showProductImage(ivPhoto, product.imageUri, product.imageName, 32);
 
                 // "+" adds the product to the cart
                 btnAdd.setOnClickListener(v -> {

@@ -1,77 +1,53 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- One product row on the Manage Menu screen -->
+<!-- One product row on the admin's Manage Menu screen: photo, name, price, on/off switch.
+     Tapping the row opens the Edit Product screen. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:layout_marginBottom="10dp"
     android:background="@drawable/bg_card"
-    android:orientation="vertical"
-    android:padding="14dp">
+    android:clickable="true"
+    android:focusable="true"
+    android:foreground="?attr/selectableItemBackground"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:padding="10dp">
+
+    <!-- Product photo (or cup icon) -->
+    <ImageView
+        android:id="@+id/ivThumb"
+        android:layout_width="60dp"
+        android:layout_height="60dp"
+        android:background="@drawable/bg_image_box"
+        android:importantForAccessibility="no" />
 
     <LinearLayout
-        android:layout_width="match_parent"
+        android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:gravity="center_vertical"
-        android:orientation="horizontal">
+        android:layout_marginStart="12dp"
+        android:layout_weight="1"
+        android:orientation="vertical">
 
         <TextView
             android:id="@+id/tvManageName"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:textColor="@color/espresso"
-            android:textSize="16sp"
-            android:textStyle="bold" />
-
-        <!-- Status badge: "Available" (green) or "Hidden" (gray) -->
-        <TextView
-            android:id="@+id/tvStatus"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:background="@drawable/bg_badge"
-            android:paddingStart="12dp"
-            android:paddingTop="4dp"
-            android:paddingEnd="12dp"
-            android:paddingBottom="4dp"
-            android:textSize="13sp"
+            android:textColor="@color/espresso"
+            android:textSize="15sp"
             android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/tvManageDetails"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:textColor="@color/muted"
+            android:textSize="13sp" />
     </LinearLayout>
 
-    <TextView
-        android:id="@+id/tvManageDetails"
+    <!-- ON = shown on the cashier's menu, OFF = hidden -->
+    <com.google.android.material.materialswitch.MaterialSwitch
+        android:id="@+id/switchAvailable"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginTop="2dp"
-        android:textColor="@color/muted"
-        android:textSize="14sp" />
-
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="10dp"
-        android:gravity="end"
-        android:orientation="horizontal">
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnEdit"
-            style="@style/Widget.Material3.Button.OutlinedButton"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="Edit"
-            android:textColor="@color/espresso"
-            app:cornerRadius="10dp"
-            app:strokeColor="@color/input_border" />
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnDelete"
-            style="@style/Widget.Material3.Button.OutlinedButton"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="8dp"
-            android:text="Delete"
-            android:textColor="@color/danger"
-            app:cornerRadius="10dp"
-            app:strokeColor="@color/danger_border" />
-    </LinearLayout>
+        android:contentDescription="Available for ordering" />
 </LinearLayout>

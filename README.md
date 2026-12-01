@@ -1,0 +1,75 @@
+# ☕ Coffee Shop POS
+
+A simple Point of Sale (POS) Android app for a coffee shop, built with **Android Studio** using **Java** and **XML**.
+The cashier can browse the menu, build an order, and see the total, all from a phone.
+
+> Course project — made for learning purposes.
+
+---
+
+## Features
+
+- Browse the coffee shop menu by category
+- Add / remove items from the current order
+- Automatic computation of the order total
+- Simple and clean phone-friendly UI (portrait mode)
+<!-- Add more: discounts, receipt screen, order history, etc. -->
+
+## Tech Stack
+
+| Part | Details |
+|------|---------|
+| Language | Java |
+| UI | XML layouts |
+| IDE | Android Studio |
+| Data storage | In-memory (no database) |
+| Orientation | Phone only, portrait |
+
+> **Note:** Because data is stored in memory, orders and menu changes are reset when the app is closed.
+
+## Screenshots
+
+<!-- Put your images in a "screenshots" folder, then link them like this: -->
+<!-- ![Main Screen](screenshots/main.png) -->
+
+## Getting Started
+
+### Requirements
+- Android Studio (latest stable version)
+- Android SDK installed through Android Studio
+- An emulator or a physical Android phone
+
+### Run the project
+1. Clone the repository:
+   ```bash
+   git clone https://github.com/IumieDearest/CoffeeShopPOS.git
+   ```
+2. Open **Android Studio** → **File > Open** → select the `CoffeeShopPOS` folder.
+3. Wait for **Gradle sync** to finish.
+4. Click **Run ▶** and choose your emulator or phone.
+
+## Project Structure
+
+```
+CoffeeShopPOS/
+├── app/
+│   └── src/main/
+│       ├── java/...        # Java classes (activities, models, adapters)
+│       └── res/layout/     # XML screen layouts
+├── screenshots/            # App screenshots for this README
+└── README.md
+```
+<!-- Adjust the folders above to match your actual project. -->
+
+## How to Use
+
+1. Open the app.
+2. Tap a menu item to add it to the order.
+3. Review the order and total.
+<!-- Describe your checkout / clear order step -->
+
+## Author
+
+**Anna Mae Regis** — [@IumieDearest](https://github.com/IumieDearest)
+
+<!-- Optional: add your course name, school, and instructor. -->

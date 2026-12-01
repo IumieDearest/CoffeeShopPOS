@@ -1,15 +1,15 @@
 package com.example.coffeeshoppos;
 
+import android.content.Intent;
 import android.os.Bundle;
+import android.text.Editable;
+import android.text.TextWatcher;
 import android.view.LayoutInflater;
 import android.view.View;
-import android.widget.ArrayAdapter;
-import android.widget.CheckBox;
-import android.widget.ImageButton;
+import android.widget.EditText;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
-import android.widget.Spinner;
 import android.widget.TextView;
-import android.widget.Toast;
 
 import androidx.activity.EdgeToEdge;
 import androidx.appcompat.app.AppCompatActivity;
@@ -18,28 +18,25 @@ import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 
-import com.google.android.material.button.MaterialButton;
-import com.google.android.material.dialog.MaterialAlertDialogBuilder;
-import com.google.android.material.textfield.TextInputEditText;
-import com.google.android.material.textfield.TextInputLayout;
+import com.google.android.material.bottomnavigation.BottomNavigationView;
+import com.google.android.material.chip.Chip;
+import com.google.android.material.chip.ChipGroup;
+import com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton;
+import com.google.android.material.materialswitch.MaterialSwitch;
 
 /**
- * SCREEN 5: Manage Menu (Admin only)
- * The top form adds a new product or updates an existing one.
- * The list below shows all products with Edit and Delete buttons.
+ * ADMIN 2: Manage Menu (Admin only)
+ * Shows every product with its photo. The admin can:
+ *  - search / filter by category
+ *  - turn a product ON or OFF (OFF = hidden from the cashier's menu)
+ *  - tap a product to edit it, or tap "Add Product" to create a new one
  */
 public class ManageMenuActivity extends AppCompatActivity {
 
     private LinearLayout productListContainer;
-    private TextView tvFormTitle;
-    private TextInputLayout tilName, tilPrice;
-    private TextInputEditText etName, etPrice;
-    private Spinner spinnerCategory;
-    private CheckBox cbAvailable;
-    private MaterialButton btnSave;
-
-    // null = we are ADDING a new product. Not null = we are EDITING this product.
-    private Product editingProduct = null;
+    private EditText etSearch;
+    private TextView tvProductCount;
+    private String selectedCategory = "All";
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -57,154 +54,101 @@ public class ManageMenuActivity extends AppCompatActivity {
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main), (v, insets) -> {
             Insets bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.ime());
             v.setPadding(bars.left, bars.top, bars.right, bars.bottom);
-            return insets;
+            return WindowInsetsCompat.CONSUMED;
         });
 
         // 1. Connect views
         productListContainer = findViewById(R.id.productListContainer);
-        tvFormTitle = findViewById(R.id.tvFormTitle);
-        tilName = findViewById(R.id.tilName);
-        tilPrice = findViewById(R.id.tilPrice);
-        etName = findViewById(R.id.etName);
-        etPrice = findViewById(R.id.etPrice);
-        spinnerCategory = findViewById(R.id.spinnerCategory);
-        cbAvailable = findViewById(R.id.cbAvailable);
-        btnSave = findViewById(R.id.btnSave);
-        MaterialButton btnCancel = findViewById(R.id.btnCancel);
-        ImageButton btnBack = findViewById(R.id.btnBack);
+        etSearch = findViewById(R.id.etSearch);
+        tvProductCount = findViewById(R.id.tvProductCount);
+        ChipGroup chipGroup = findViewById(R.id.chipGroupCategories);
+        ExtendedFloatingActionButton btnAddProduct = findViewById(R.id.btnAddProduct);
+        BottomNavigationView bottomNav = findViewById(R.id.bottomNav);
 
-        // 2. Fill the category dropdown with AppData.CATEGORIES
-        ArrayAdapter<String> adapter = new ArrayAdapter<>(this,
-                android.R.layout.simple_spinner_item, AppData.CATEGORIES);
-        adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
-        spinnerCategory.setAdapter(adapter);
+        // 2. Bottom tabs
+        AdminNav.setup(this, bottomNav, R.id.nav_menu);
 
-        // 3. Buttons
-        btnBack.setOnClickListener(v -> finish());
-        btnCancel.setOnClickListener(v -> clearForm());
-        btnSave.setOnClickListener(v -> saveProduct());
+        // 3. Category chips and search box refresh the list
+        chipGroup.setOnCheckedStateChangeListener((group, checkedIds) -> {
+            if (!checkedIds.isEmpty()) {
+                Chip chip = findViewById(checkedIds.get(0));
+                selectedCategory = chip.getText().toString();
+                showProducts();
+            }
+        });
 
-        // 4. Show the product list
-        showProducts();
+        etSearch.addTextChangedListener(new TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) { }
+
+            @Override
+            public void onTextChanged(CharSequence s, int start, int before, int count) { }
+
+            @Override
+            public void afterTextChanged(Editable s) {
+                showProducts();
+            }
+        });
+
+        // 4. "Add Product" opens an empty form (productId = -1 means "new product")
+        btnAddProduct.setOnClickListener(v -> {
+            Intent intent = new Intent(ManageMenuActivity.this, ProductFormActivity.class);
+            intent.putExtra("productId", -1);
+            startActivity(intent);
+        });
     }
 
-    // Validates the form, then adds a new product or updates the one being edited
-    private void saveProduct() {
-        String name = etName.getText().toString().trim();
-        String priceText = etPrice.getText().toString().trim();
-        String category = spinnerCategory.getSelectedItem().toString();
-        boolean available = cbAvailable.isChecked();
-
-        // Clear old error messages
-        tilName.setError(null);
-        tilPrice.setError(null);
-
-        // Validation
-        if (name.isEmpty()) {
-            tilName.setError("Please enter a product name");
-            return;
-        }
-        double price;
-        try {
-            price = Double.parseDouble(priceText);
-        } catch (NumberFormatException e) {
-            tilPrice.setError("Please enter a valid price");
-            return;
-        }
-        if (price <= 0) {
-            tilPrice.setError("Price must be more than 0");
-            return;
-        }
-
-        if (editingProduct == null) {
-            // ADD a new product with the next available id
-            AppData.products.add(new Product(AppData.nextProductId, name, category, price, available));
-            AppData.nextProductId++;
-            Toast.makeText(this, name + " added", Toast.LENGTH_SHORT).show();
-        } else {
-            // UPDATE the product we are editing
-            editingProduct.name = name;
-            editingProduct.category = category;
-            editingProduct.price = price;
-            editingProduct.available = available;
-            Toast.makeText(this, name + " updated", Toast.LENGTH_SHORT).show();
-        }
-
-        clearForm();
+    // Refresh the list every time we come back (e.g. after saving in the form)
+    @Override
+    protected void onResume() {
+        super.onResume();
         showProducts();
-    }
-
-    // Empties the form and switches it back to "Add Product" mode
-    private void clearForm() {
-        editingProduct = null;
-        etName.setText("");
-        etPrice.setText("");
-        spinnerCategory.setSelection(0);
-        cbAvailable.setChecked(true);
-        tilName.setError(null);
-        tilPrice.setError(null);
-        tvFormTitle.setText("Add Product");
-        btnSave.setText("Save");
     }
 
     // Builds one row per product using item_manage_product.xml
     private void showProducts() {
         productListContainer.removeAllViews();
+        tvProductCount.setText("Admin  ·  " + AppData.products.size() + " products");
+
+        String search = etSearch.getText().toString().trim().toLowerCase();
         LayoutInflater inflater = LayoutInflater.from(this);
 
         for (Product product : AppData.products) {
-            View row = inflater.inflate(R.layout.item_manage_product, productListContainer, false);
-
-            TextView tvName = row.findViewById(R.id.tvManageName);
-            TextView tvDetails = row.findViewById(R.id.tvManageDetails);
-            TextView tvStatus = row.findViewById(R.id.tvStatus);
-            MaterialButton btnEdit = row.findViewById(R.id.btnEdit);
-            MaterialButton btnDelete = row.findViewById(R.id.btnDelete);
-
-            tvName.setText(product.name);
-            tvDetails.setText(product.category + "  ·  " + AppData.peso(product.price));
-
-            // Green badge = Available, gray badge = Hidden
-            if (product.available) {
-                tvStatus.setText("Available");
-                tvStatus.setTextColor(ContextCompat.getColor(this, R.color.success_text));
-                tvStatus.getBackground().mutate().setTint(ContextCompat.getColor(this, R.color.success_bg));
-            } else {
-                tvStatus.setText("Hidden");
-                tvStatus.setTextColor(ContextCompat.getColor(this, R.color.neutral_text));
-                tvStatus.getBackground().mutate().setTint(ContextCompat.getColor(this, R.color.neutral_bg));
+            // Skip products that don't match the chip or the search text
+            boolean categoryOk = selectedCategory.equals("All") || product.category.equals(selectedCategory);
+            boolean searchOk = product.name.toLowerCase().contains(search);
+            if (!categoryOk || !searchOk) {
+                continue;
             }
 
-            // EDIT: copy this product's details into the form
-            btnEdit.setOnClickListener(v -> {
-                editingProduct = product;
-                etName.setText(product.name);
-                etPrice.setText(String.valueOf(product.price));
-                cbAvailable.setChecked(product.available);
-                for (int i = 0; i < AppData.CATEGORIES.length; i++) {
-                    if (AppData.CATEGORIES[i].equals(product.category)) {
-                        spinnerCategory.setSelection(i);
-                    }
-                }
-                tvFormTitle.setText("Edit Product");
-                btnSave.setText("Update");
-                etName.requestFocus();
+            View row = inflater.inflate(R.layout.item_manage_product, productListContainer, false);
+            ImageView ivThumb = row.findViewById(R.id.ivThumb);
+            TextView tvName = row.findViewById(R.id.tvManageName);
+            TextView tvDetails = row.findViewById(R.id.tvManageDetails);
+            MaterialSwitch switchAvailable = row.findViewById(R.id.switchAvailable);
+
+            // Photo (or cup icon) on the category's background color
+            ivThumb.getBackground().mutate().setTint(ContextCompat.getColor(this, AppData.categoryColor(product.category)));
+            AppData.showProductImage(ivThumb, product.imageUri, product.imageName, 16);
+
+            tvName.setText(product.name);
+            tvDetails.setText(product.category + "  ·  " + AppData.peso(product.price)
+                    + (product.available ? "" : "  ·  Hidden"));
+
+            // The switch changes "available" right away
+            switchAvailable.setChecked(product.available);
+            switchAvailable.setOnCheckedChangeListener((buttonView, isChecked) -> {
+                product.available = isChecked;
+                tvDetails.setText(product.category + "  ·  " + AppData.peso(product.price)
+                        + (isChecked ? "" : "  ·  Hidden"));
             });
 
-            // DELETE: ask first, then remove the product (and remove it from the cart too)
-            btnDelete.setOnClickListener(v -> new MaterialAlertDialogBuilder(this)
-                    .setTitle("Delete " + product.name + "?")
-                    .setMessage("This removes the product from the menu.")
-                    .setNegativeButton("Cancel", null)
-                    .setPositiveButton("Delete", (dialog, which) -> {
-                        AppData.products.remove(product);
-                        AppData.cart.removeIf(item -> item.product.id == product.id);
-                        if (editingProduct == product) {
-                            clearForm();
-                        }
-                        showProducts();
-                    })
-                    .show());
+            // Tapping the row opens the form with this product's details
+            row.setOnClickListener(v -> {
+                Intent intent = new Intent(ManageMenuActivity.this, ProductFormActivity.class);
+                intent.putExtra("productId", product.id);
+                startActivity(intent);
+            });
 
             productListContainer.addView(row);
         }

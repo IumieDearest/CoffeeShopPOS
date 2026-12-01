@@ -105,4 +105,27 @@
         <item name="hintTextColor">@color/caramel</item>
     </style>
 
+    <!-- Bottom tab bar on the admin screens -->
+    <style name="AdminBottomNav" parent="Widget.Material3.BottomNavigationView">
+        <item name="backgroundTint">@color/white</item>
+        <item name="itemIconTint">@color/nav_item</item>
+        <item name="itemTextColor">@color/nav_item</item>
+        <item name="itemActiveIndicatorStyle">@style/AdminNavIndicator</item>
+        <item name="labelVisibilityMode">labeled</item>
+    </style>
+
+    <style name="AdminNavIndicator" parent="Widget.Material3.BottomNavigationView.ActiveIndicator">
+        <item name="android:color">@color/latte</item>
+    </style>
+
+    <!-- Thin progress bars (best sellers, payment methods, top products) -->
+    <style name="StatBar" parent="Widget.Material3.LinearProgressIndicator">
+        <item name="indicatorColor">@color/caramel</item>
+        <item name="trackColor">@color/divider</item>
+        <item name="trackThickness">8dp</item>
+        <item name="trackCornerRadius">4dp</item>
+        <item name="indicatorTrackGapSize">0dp</item>
+        <item name="trackStopIndicatorSize">0dp</item>
+    </style>
+
 </resources>

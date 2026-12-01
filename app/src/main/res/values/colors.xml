@@ -20,5 +20,9 @@
     <color name="neutral_text">#5A4638</color>
     <color name="danger">#A3361B</color>
     <color name="danger_border">#E8C2B4</color>
+    <color name="void_bg">#F6DDD5</color>       <!-- "Voided" badge -->
+    <color name="void_text">#8A2C15</color>
+    <color name="chart_light">#D9BF9F</color>    <!-- chart bars -->
+    <color name="chart_mid">#A8652F</color>
     <color name="white">#FFFFFF</color>
 </resources>
