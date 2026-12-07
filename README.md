@@ -36,6 +36,7 @@ The cashier can browse the menu, build an order, and see the total, all from a p
 
 ### Requirements
 - Android Studio (latest stable version)
+- JDK 21 (Android Studio's bundled JDK is suitable)
 - Android SDK installed through Android Studio
 - An emulator or a physical Android phone
 

@@ -16,7 +16,10 @@
         <item name="colorOutline">@color/input_border</item>
         <item name="android:colorBackground">@color/cream</item>
         <item name="android:textColorPrimary">@color/espresso</item>
+        <item name="android:statusBarColor">@color/cream</item>
+        <item name="android:navigationBarColor">@color/cream</item>
         <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
     </style>
 
     <!-- ===== Reusable styles (used in the layout files with style="@style/...") ===== -->

@@ -1,0 +1,25 @@
+{
+	"version": "2.0.0",
+	"tasks": [
+		{
+			"label": "Temporary Android SDK check",
+			"type": "shell",
+			"command": "./gradlew",
+			"args": [
+				"--no-daemon",
+				"--no-configuration-cache",
+				"-Dorg.gradle.java.home=C:\\Program Files\\Microsoft\\jdk-21.0.10.7-hotspot",
+				":app:assembleDebug"
+			],
+			"isBackground": false,
+			"problemMatcher": [],
+			"options": {
+				"env": {
+					"ANDROID_HOME": "C:\\Users\\Administrator\\AppData\\Local\\Android\\Sdk",
+					"ANDROID_SDK_ROOT": "C:\\Users\\Administrator\\AppData\\Local\\Android\\Sdk",
+					"JAVA_HOME": "C:\\Program Files\\Microsoft\\jdk-21.0.10.7-hotspot"
+				}
+			}
+		}
+	]
+}

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Primary button: faded when disabled (e.g. Charge with an empty cart) -->
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:color="#C9B8A6" android:state_enabled="false" />
+    <item android:color="#BFA7A7" android:state_enabled="false" />
     <item android:color="@color/caramel" />
 </selector>
