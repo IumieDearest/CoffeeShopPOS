@@ -17,28 +17,13 @@ The cashier can browse the menu, build an order, and see the total, all from a p
 
 ## Tech Stack
 
-| Part | Details |
-|------|---------|
-| Language | Java |
-| UI | XML layouts |
-| IDE | Android Studio |
+| Part         | Details                                          |
+|--------------|--------------------------------------------------|
+| Language     | Java                                             |
+| UI           | XML layouts                                      |
+| IDE          | Android Studio                                   |
 | Data storage | Supabase (PostgreSQL) with an in-memory fallback |
-| Orientation | Phone only, portrait |
-
-> **Note:** When Supabase is configured (see below), accounts, menu changes and orders are saved online. If `.env` is not filled in, the app falls back to the in-memory sample data, which resets when the app is closed.
-
-## Supabase setup
-
-1. Create a project at [supabase.com](https://supabase.com).
-2. Open **SQL Editor** in the Supabase dashboard, paste [`supabase/schema.sql`](supabase/schema.sql) and press **Run**. This creates the `app_users`, `products`, `orders` and `order_items` tables and the starting accounts/drinks.
-3. Copy the **Project URL** and the **anon public** key from **Project Settings → API** into a `.env` file in the project root (copy `.env.example` and fill it in):
-   ```
-   SUPABASE_URL=https://your-project-ref.supabase.co
-   SUPABASE_ANON_KEY=your-anon-public-key
-   ```
-4. Sync Gradle and run the app. The credentials are read from `.env` at build time and exposed as `BuildConfig.SUPABASE_URL` / `BuildConfig.SUPABASE_ANON_KEY` (see `app/build.gradle.kts`).
-
-`.env` is git-ignored, so your keys are never committed. The app talks to Supabase's REST API directly through `SupabaseClient.java` (no extra library), and `SupabaseSync.java` keeps the screens' data in step with the database in the background.
+| Orientation  | Phone only, portrait                             |
 
 ## Screenshots
 

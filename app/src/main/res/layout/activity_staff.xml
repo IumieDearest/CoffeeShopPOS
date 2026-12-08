@@ -169,7 +169,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="10dp"
-                    android:hint="Code (e.g. SUMMER20)">
+                    android:hint="Code (e.g. Nuchebuena500)">
 
                     <com.google.android.material.textfield.TextInputEditText
                         android:id="@+id/etPromoCode"
