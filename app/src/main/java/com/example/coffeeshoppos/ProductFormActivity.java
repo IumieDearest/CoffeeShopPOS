@@ -131,6 +131,7 @@ public class ProductFormActivity extends AppCompatActivity {
                 .setPositiveButton("Delete", (dialog, which) -> {
                     AppData.products.remove(editingProduct);
                     AppData.cart.removeIf(item -> item.product.id == editingProduct.id);
+                    SupabaseSync.removeProduct(editingProduct.id);
                     Toast.makeText(this, "Product deleted", Toast.LENGTH_SHORT).show();
                     finish();
                 })
@@ -185,6 +186,7 @@ public class ProductFormActivity extends AppCompatActivity {
             product.imageUri = chosenPhotoUri;
             AppData.products.add(product);
             AppData.nextProductId++;
+            SupabaseSync.pushProduct(product);
             Toast.makeText(this, name + " added", Toast.LENGTH_SHORT).show();
         } else {
             // EDIT: update the existing product
@@ -196,6 +198,7 @@ public class ProductFormActivity extends AppCompatActivity {
                 editingProduct.imageUri = chosenPhotoUri; // only replace the photo if a new one was picked
             }
             Toast.makeText(this, name + " saved", Toast.LENGTH_SHORT).show();
+            SupabaseSync.pushProduct(editingProduct);
         }
 
         finish(); // back to the Manage Menu list

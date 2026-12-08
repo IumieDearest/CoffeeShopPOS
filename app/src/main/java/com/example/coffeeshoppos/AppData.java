@@ -47,6 +47,10 @@ public class AppData {
     public static Order lastOrder = null;                       // the order shown on the Receipt screen
     public static int nextOrderNumber = 1;
 
+    // ---------- PROMOS (admin-managed discount codes) ----------
+    // Each promo is {code, discount_percent}. Admins add/edit/delete these in StaffActivity.
+    public static ArrayList<String[]> promos = new ArrayList<>();
+
     // Adds the starting users and products the first time the app runs (only if the lists are empty)
     public static void loadSampleData() {
         if (users.isEmpty()) {
@@ -66,6 +70,12 @@ public class AppData {
             products.add(new Product(nextProductId++, "Hot Chocolate", "Non-Coffee", 130, true, "hot_chocolate"));
             products.add(new Product(nextProductId++, "Butter Croissant", "Pastries", 95, true, "butter_croissant"));
             products.add(new Product(nextProductId++, "Chocolate Muffin", "Pastries", 85, true, "chocolate_muffin"));
+        }
+
+        // Add sample promos if the list is empty
+        if (promos.isEmpty()) {
+            promos.add(new String[]{"WELCOME10", "10"});
+            promos.add(new String[]{"SUMMER20", "20"});
         }
     }
 

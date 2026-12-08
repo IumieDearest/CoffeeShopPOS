@@ -22,9 +22,13 @@ public class Order {
     public double subtotal;         // sum of all line totals (VAT already included in menu prices)
     public double vat;              // VAT amount (12%) - or the VAT removed for Senior/PWD
     public double discount;         // Senior/PWD discount amount (0 if none)
+    public String promoCode;        // promo code used on this order, e.g. "SUMMER20" (null if none)
+    public double promoDiscount;    // peso amount taken off by the promo code (0 if none)
     public double total;            // amount the customer pays
     public double cashReceived;     // money given by the customer
     public double change;           // cashReceived - total
+    public String ewalletReference;  // E-wallet transaction reference (optional)
+    public String cardLast4;         // Card last 4 digits for receipt reference (optional)
 
     public boolean voided = false;  // true if the admin cancelled this order (not counted in sales)
 

@@ -13,6 +13,7 @@ import android.widget.TextView;
 
 import androidx.activity.EdgeToEdge;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.content.ContextCompat;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
@@ -42,10 +43,28 @@ public class CartActivity extends AppCompatActivity {
     private MaterialButtonToggleGroup toggleOrderType, togglePayment;
     private TextInputLayout tilCash;
     private TextInputEditText etCash;
+    private TextInputLayout tilEwallet;
+    private TextInputEditText etEwallet;
+    private TextInputLayout tilCard;
+    private TextInputEditText etCard;
     private MaterialButton btnCharge;
 
+    // Promo code views
+    private TextInputLayout tilPromo;
+    private TextInputEditText etPromo;
+    private MaterialButton btnApplyPromo;
+    private TextView tvPromoStatus, tvPromoLabel, tvPromoDiscount;
+    private LinearLayout rowPromo;
+
+    // Wrappers around the E-wallet / Card boxes (we show or hide these)
+    private LinearLayout layoutEwallet, layoutCard;
+
     // The latest computed amounts (updated by updateTotals())
-    private double subtotal, vat, discount, total;
+    private double subtotal, vat, discount, promoDiscount, total;
+
+    // The promo code that is applied right now (null = no promo)
+    private String appliedPromoCode = null;
+    private int appliedPromoPercent = 0;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -72,10 +91,23 @@ public class CartActivity extends AppCompatActivity {
         toggleOrderType = findViewById(R.id.toggleOrderType);
         togglePayment = findViewById(R.id.togglePayment);
         layoutCash = findViewById(R.id.layoutCash);
+        layoutEwallet = findViewById(R.id.layoutEwallet);
+        layoutCard = findViewById(R.id.layoutCard);
+        tilEwallet = findViewById(R.id.tilEwallet);
+        etEwallet = findViewById(R.id.etEwallet);
+        tilCard = findViewById(R.id.tilCard);
+        etCard = findViewById(R.id.etCard);
         tilCash = findViewById(R.id.tilCash);
         etCash = findViewById(R.id.etCash);
         tvChangePreview = findViewById(R.id.tvChangePreview);
         btnCharge = findViewById(R.id.btnCharge);
+        tilPromo = findViewById(R.id.tilPromo);
+        etPromo = findViewById(R.id.etPromo);
+        btnApplyPromo = findViewById(R.id.btnApplyPromo);
+        tvPromoStatus = findViewById(R.id.tvPromoStatus);
+        rowPromo = findViewById(R.id.rowPromo);
+        tvPromoLabel = findViewById(R.id.tvPromoLabel);
+        tvPromoDiscount = findViewById(R.id.tvPromoDiscount);
         ImageButton btnBack = findViewById(R.id.btnBack);
 
         // 2. Listeners
@@ -86,7 +118,11 @@ public class CartActivity extends AppCompatActivity {
         // Only show the "Cash received" box when the payment method is Cash
         togglePayment.addOnButtonCheckedListener((group, checkedId, isChecked) -> {
             if (isChecked) {
+                // Show/hide payment detail fields based on selection
+                // (we show/hide the wrapper layouts, because the boxes sit inside them)
                 layoutCash.setVisibility(checkedId == R.id.btnCash ? View.VISIBLE : View.GONE);
+                layoutEwallet.setVisibility(checkedId == R.id.btnEwallet ? View.VISIBLE : View.GONE);
+                layoutCard.setVisibility(checkedId == R.id.btnCard ? View.VISIBLE : View.GONE);
             }
         });
 
@@ -104,6 +140,9 @@ public class CartActivity extends AppCompatActivity {
                 updateTotals();
             }
         });
+
+        // The same button is "Apply" first, then becomes "Remove" once a promo is applied
+        btnApplyPromo.setOnClickListener(v -> togglePromo());
 
         btnCharge.setOnClickListener(v -> chargeOrder());
 
@@ -158,32 +197,94 @@ public class CartActivity extends AppCompatActivity {
         updateTotals();
     }
 
-    // Computes subtotal, VAT, discount and total, then shows them on screen.
+    // Applies the typed promo code, or removes the one that is already applied.
+    // Valid codes are the ones the admin saved in AppData.promos as {code, percent}.
+    private void togglePromo() {
+        // Already applied? Then this tap means "Remove"
+        if (appliedPromoCode != null) {
+            appliedPromoCode = null;
+            appliedPromoPercent = 0;
+            etPromo.setText("");
+            etPromo.setEnabled(true);
+            btnApplyPromo.setText("Apply");
+            tvPromoStatus.setVisibility(View.GONE);
+            updateTotals();
+            return;
+        }
+
+        // Otherwise read the typed code (codes are not case-sensitive)
+        String typed = etPromo.getText().toString().trim().toUpperCase(Locale.US);
+        tilPromo.setError(null);
+        if (typed.isEmpty()) {
+            tilPromo.setError("Enter a promo code");
+            return;
+        }
+
+        // Look for the code in the admin's promo list
+        for (String[] promo : AppData.promos) {
+            if (promo[0].equalsIgnoreCase(typed)) {
+                appliedPromoCode = promo[0];
+                appliedPromoPercent = Integer.parseInt(promo[1]);
+
+                etPromo.setText(appliedPromoCode);
+                etPromo.setEnabled(false); // lock the box while the promo is on
+                btnApplyPromo.setText("Remove");
+                tvPromoStatus.setText(appliedPromoCode + " applied: " + appliedPromoPercent + "% off");
+                tvPromoStatus.setTextColor(ContextCompat.getColor(this, R.color.success));
+                tvPromoStatus.setVisibility(View.VISIBLE);
+                updateTotals();
+                return;
+            }
+        }
+
+        // Not found
+        tilPromo.setError("This promo code is not valid");
+    }
+
+    // Computes subtotal, VAT, discounts and total, then shows them on screen.
     //
     // Menu prices already INCLUDE 12% VAT, so:
-    //   Normal customer:   total = subtotal, and VAT = subtotal * 12 / 112 (just for display)
+    //   Normal customer:   amount due = subtotal, and VAT = (what is paid) * 12 / 112 (just for display)
     //   Senior / PWD:      remove the VAT first (subtotal / 1.12), then take 20% off that amount
+    // A promo code is taken off LAST, as a percentage of the amount that is still due.
     private void updateTotals() {
         subtotal = AppData.cartSubtotal();
 
+        // STEP 1: Senior/PWD discount (if ticked) -> "amountDue"
+        double amountDue;
         if (cbSeniorPwd.isChecked()) {
             double vatExemptAmount = subtotal / 1.12;      // price without VAT
             vat = subtotal - vatExemptAmount;              // VAT that is removed
             discount = vatExemptAmount * 0.20;             // 20% Senior/PWD discount
-            total = vatExemptAmount - discount;
+            amountDue = vatExemptAmount - discount;
 
             tvVatLabel.setText("Less: VAT 12% (exempt)");
             tvVat.setText("−" + AppData.peso(vat));
             tvDiscount.setText("−" + AppData.peso(discount));
             rowDiscount.setVisibility(View.VISIBLE);
         } else {
-            vat = subtotal * 12 / 112;                     // VAT already inside the price
             discount = 0;
-            total = subtotal;
+            amountDue = subtotal;
+            rowDiscount.setVisibility(View.GONE);
+        }
 
+        // STEP 2: promo code (if applied), rounded to centavos
+        promoDiscount = Math.round(amountDue * appliedPromoPercent) / 100.0;
+        total = amountDue - promoDiscount;
+
+        if (appliedPromoCode != null) {
+            tvPromoLabel.setText("Promo " + appliedPromoCode + " (" + appliedPromoPercent + "%)");
+            tvPromoDiscount.setText("−" + AppData.peso(promoDiscount));
+            rowPromo.setVisibility(View.VISIBLE);
+        } else {
+            rowPromo.setVisibility(View.GONE);
+        }
+
+        // STEP 3: VAT line for a normal customer (it is inside the price the customer pays)
+        if (!cbSeniorPwd.isChecked()) {
+            vat = total * 12 / 112;
             tvVatLabel.setText("VAT 12% (included)");
             tvVat.setText(AppData.peso(vat));
-            rowDiscount.setVisibility(View.GONE);
         }
 
         tvSubtotal.setText(AppData.peso(subtotal));
@@ -245,13 +346,26 @@ public class CartActivity extends AppCompatActivity {
         order.seniorPwd = cbSeniorPwd.isChecked();
         order.subtotal = subtotal;
         order.vat = vat;
-        order.discount = discount;
-        order.total = total;
+        order.discount = discount;            // Senior/PWD discount (0 if none)
+        order.promoCode = appliedPromoCode;   // null if no promo was used
+        order.promoDiscount = promoDiscount;  // 0 if no promo was used
+        order.total = total;                  // same number the cashier saw on the Charge button
         order.cashReceived = cash;
-        order.change = cash - total;
+
+        // Read optional payment details based on method
+        if (togglePayment.getCheckedButtonId() == R.id.btnCash) {
+            // Cash: cashReceived already read above
+        } else if (togglePayment.getCheckedButtonId() == R.id.btnEwallet) {
+            order.ewalletReference = etEwallet.getText().toString().trim();
+        } else if (togglePayment.getCheckedButtonId() == R.id.btnCard) {
+            order.cardLast4 = etCard.getText().toString().trim();
+        }
+
+        order.change = cash - order.total;
 
         // Save it and get ready for the next customer
         AppData.orders.add(order);
+        SupabaseSync.pushOrder(order);
         AppData.lastOrder = order;
         AppData.nextOrderNumber++;
         AppData.cart.clear();

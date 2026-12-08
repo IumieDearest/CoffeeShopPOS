@@ -21,14 +21,20 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.textfield.TextInputLayout;
 
+import java.util.Locale;
+
 /**
- * ADMIN 6: Staff Accounts
+ * ADMIN 6: Staff Accounts + Promo Codes
  * The admin can add new cashier/admin accounts and remove old ones.
  * Accounts are stored in AppData.users as {username, password, role}.
+ * The same screen also manages the promo codes cashiers can use at checkout.
+ * Promos are stored in AppData.promos as {code, discount_percent}.
  */
 public class StaffActivity extends AppCompatActivity {
 
     private LinearLayout staffContainer;
+    private LinearLayout promoContainer;
+    private TextView tvNoPromos;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -57,6 +63,15 @@ public class StaffActivity extends AppCompatActivity {
         MaterialButtonToggleGroup toggleRole = findViewById(R.id.toggleRole);
         MaterialButton btnAddStaff = findViewById(R.id.btnAddStaff);
         BottomNavigationView bottomNav = findViewById(R.id.bottomNav);
+
+        // Promo views
+        promoContainer = findViewById(R.id.promoContainer);
+        tvNoPromos = findViewById(R.id.tvNoPromos);
+        TextInputLayout tilPromoCode = findViewById(R.id.tilPromoCode);
+        TextInputLayout tilPromoPercent = findViewById(R.id.tilPromoPercent);
+        TextInputEditText etPromoCode = findViewById(R.id.etPromoCode);
+        TextInputEditText etPromoPercent = findViewById(R.id.etPromoPercent);
+        MaterialButton btnAddPromo = findViewById(R.id.btnAddPromo);
 
         // 2. Bottom tabs
         AdminNav.setup(this, bottomNav, R.id.nav_staff);
@@ -101,7 +116,91 @@ public class StaffActivity extends AppCompatActivity {
             showStaff();
         });
 
+        // 4. Add Promo button
+        btnAddPromo.setOnClickListener(v -> {
+            String code = etPromoCode.getText().toString().trim().toUpperCase(Locale.US);
+            String percentText = etPromoPercent.getText().toString().trim();
+
+            tilPromoCode.setError(null);
+            tilPromoPercent.setError(null);
+
+            // Validation
+            if (code.isEmpty()) {
+                tilPromoCode.setError("Please enter a code");
+                return;
+            }
+            if (code.contains(" ")) {
+                tilPromoCode.setError("No spaces allowed");
+                return;
+            }
+            for (String[] promo : AppData.promos) {
+                if (promo[0].equalsIgnoreCase(code)) {
+                    tilPromoCode.setError("This code already exists");
+                    return;
+                }
+            }
+            if (percentText.isEmpty()) {
+                tilPromoPercent.setError("Enter a discount from 1 to 100");
+                return;
+            }
+            int percent = Integer.parseInt(percentText); // safe: the box only accepts digits
+            if (percent < 1 || percent > 100) {
+                tilPromoPercent.setError("Enter a discount from 1 to 100");
+                return;
+            }
+
+            // Save the promo: {code, discount_percent}
+            AppData.promos.add(new String[]{code, String.valueOf(percent)});
+            SupabaseSync.pushPromo(code, String.valueOf(percent));
+            Toast.makeText(this, code + " added (" + percent + "% off)", Toast.LENGTH_SHORT).show();
+
+            // Clear the form and refresh the list
+            etPromoCode.setText("");
+            etPromoPercent.setText("");
+            showPromos();
+        });
+
         showStaff();
+        showPromos();
+    }
+
+    // Builds one row per promo code using item_promo_row.xml
+    private void showPromos() {
+        promoContainer.removeAllViews();
+        LayoutInflater inflater = LayoutInflater.from(this);
+
+        for (String[] promo : AppData.promos) {
+            String code = promo[0];
+            String percent = promo[1];
+
+            View row = inflater.inflate(R.layout.item_promo_row, promoContainer, false);
+            TextView tvPercent = row.findViewById(R.id.tvPromoPercent);
+            TextView tvCode = row.findViewById(R.id.tvPromoCode);
+            TextView tvDiscount = row.findViewById(R.id.tvPromoDiscount);
+            MaterialButton btnRemove = row.findViewById(R.id.btnRemovePromo);
+
+            tvPercent.setText(percent + "%");
+            tvPercent.getBackground().mutate().setTint(ContextCompat.getColor(this, R.color.success));
+            tvCode.setText(code);
+            tvDiscount.setText(percent + "% off the order");
+
+            // Ask first, then remove it from the list and from Supabase
+            btnRemove.setOnClickListener(v -> new MaterialAlertDialogBuilder(this)
+                    .setTitle("Remove " + code + "?")
+                    .setMessage("Cashiers won't be able to use this code anymore.")
+                    .setNegativeButton("Cancel", null)
+                    .setPositiveButton("Remove", (dialog, which) -> {
+                        AppData.promos.remove(promo);
+                        SupabaseSync.removePromo(code);
+                        showPromos();
+                    })
+                    .show());
+
+            promoContainer.addView(row);
+        }
+
+        // Show a friendly message when there are no promos
+        tvNoPromos.setVisibility(AppData.promos.isEmpty() ? View.VISIBLE : View.GONE);
     }
 
     // Builds one row per account using item_staff_row.xml
