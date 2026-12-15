@@ -40,6 +40,7 @@
             </FrameLayout>
 
             <TextView
+                style="@style/ElegantHeading"
                 android:id="@+id/tvReceiptTitle"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
@@ -67,6 +68,7 @@
                 android:padding="20dp">
 
                 <TextView
+                    style="@style/ElegantHeading"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:gravity="center"

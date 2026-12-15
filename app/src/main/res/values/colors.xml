@@ -1,28 +1,27 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Coffee shop color palette (same colors as the approved design) -->
 <resources>
-    <color name="espresso">#2B1D16</color>      <!-- main dark brown: text, dark buttons -->
-    <color name="cream">#F7F1EA</color>         <!-- screen background -->
-    <color name="caramel">#8C4A1E</color>       <!-- main action buttons -->
-    <color name="latte">#EADBC8</color>
-    <color name="latte_light">#F1E4D3</color>
-    <color name="matcha">#DDE7D3</color>
-    <color name="pastry">#F3E2C4</color>
-    <color name="border">#E4D6C5</color>        <!-- card borders -->
-    <color name="input_border">#D6C4AF</color>
-    <color name="input_bg">#FBF8F4</color>
-    <color name="divider">#F0E6DA</color>
-    <color name="muted">#6E5A4C</color>         <!-- secondary text -->
-    <color name="success">#2F6B3F</color>
-    <color name="success_bg">#DCEBDD</color>
-    <color name="success_text">#24532F</color>
-    <color name="neutral_bg">#EEE7DF</color>
-    <color name="neutral_text">#5A4638</color>
-    <color name="danger">#A3361B</color>
-    <color name="danger_border">#E8C2B4</color>
-    <color name="void_bg">#F6DDD5</color>       <!-- "Voided" badge -->
-    <color name="void_text">#8A2C15</color>
-    <color name="chart_light">#D9BF9F</color>    <!-- chart bars -->
-    <color name="chart_mid">#A8652F</color>
+    <color name="espresso">#4F0E0E</color>
+    <color name="cream">#FFF1F1</color>
+    <color name="caramel">#BB8760</color>
+    <color name="latte">#FFDADA</color>
+    <color name="latte_light">#FFF1F1</color>
+    <color name="matcha">#FFDADA</color>
+    <color name="pastry">#FFDADA</color>
+    <color name="border">#FFDADA</color>
+    <color name="input_border">#BB8760</color>
+    <color name="input_bg">#FFF1F1</color>
+    <color name="divider">#FFDADA</color>
+    <color name="muted">#704747</color>
+    <color name="success">#4F0E0E</color>
+    <color name="success_bg">#FFDADA</color>
+    <color name="success_text">#4F0E0E</color>
+    <color name="neutral_bg">#FFDADA</color>
+    <color name="neutral_text">#4F0E0E</color>
+    <color name="danger">#4F0E0E</color>
+    <color name="danger_border">#BB8760</color>
+    <color name="void_bg">#FFDADA</color>
+    <color name="void_text">#4F0E0E</color>
+    <color name="chart_light">#FFDADA</color>
+    <color name="chart_mid">#BB8760</color>
     <color name="white">#FFFFFF</color>
 </resources>
