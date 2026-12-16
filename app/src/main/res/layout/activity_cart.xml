@@ -28,6 +28,7 @@
             android:src="@drawable/ic_back" />
 
         <TextView
+            style="@style/ElegantHeading"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginStart="12dp"
@@ -197,6 +198,7 @@
                 android:orientation="horizontal">
 
                 <TextView
+                    style="@style/ElegantHeading"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
@@ -206,6 +208,7 @@
                     android:textStyle="bold" />
 
                 <TextView
+                    style="@style/ElegantHeading"
                     android:id="@+id/tvTotal"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
