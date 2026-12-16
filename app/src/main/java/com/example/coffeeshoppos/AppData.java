@@ -5,12 +5,17 @@ import android.content.res.ColorStateList;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.net.Uri;
+import android.os.Handler;
+import android.os.Looper;
 import android.widget.ImageView;
 
 import androidx.core.content.ContextCompat;
 import androidx.core.widget.ImageViewCompat;
 
+import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
 import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.HashMap;
@@ -177,9 +182,18 @@ public class AppData {
             drawableId = context.getResources().getIdentifier(imageName, "drawable", context.getPackageName());
         }
 
-        // Try to load a photo: 1) from the gallery, otherwise 2) from res/drawable
+        // Try to load a photo: 1) from the web (Supabase), 2) from the gallery, otherwise 3) from res/drawable
         Bitmap photo = null;
-        if (imageUri != null) {
+        imageView.setTag(null); // forget any photo this box was waiting for before (lists reuse boxes)
+        if (imageUri != null && imageUri.startsWith("http")) {
+            // A web link: it can't be loaded on the main thread, so use the saved copy if we
+            // have one, otherwise download it in the background (the cup icon shows meanwhile)
+            photo = photoCache.get(imageUri);
+            if (photo == null) {
+                imageView.setTag(imageUri);
+                downloadPhoto(imageView, imageUri);
+            }
+        } else if (imageUri != null) {
             photo = loadSmallPhoto(context, imageUri, 0);
         } else if (drawableId != 0) {
             photo = loadSmallPhoto(context, null, drawableId);
@@ -200,6 +214,54 @@ public class AppData {
             ImageViewCompat.setImageTintList(imageView,
                     ColorStateList.valueOf(ContextCompat.getColor(context, R.color.espresso)));
         }
+    }
+
+    // Downloads a photo from a web link on a background thread, then shows it in the ImageView.
+    private static void downloadPhoto(ImageView imageView, String url) {
+        new Thread(() -> {
+            try {
+                // Download the bytes
+                HttpURLConnection connection = (HttpURLConnection) new URL(url).openConnection();
+                connection.setConnectTimeout(15000);
+                connection.setReadTimeout(15000);
+                ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+                try (InputStream in = connection.getInputStream()) {
+                    byte[] buffer = new byte[4096];
+                    int read;
+                    while ((read = in.read(buffer)) != -1) {
+                        bytes.write(buffer, 0, read);
+                    }
+                }
+                connection.disconnect();
+
+                // Turn them into a small picture (same shrinking idea as loadSmallPhoto)
+                byte[] data = bytes.toByteArray();
+                BitmapFactory.Options options = new BitmapFactory.Options();
+                options.inJustDecodeBounds = true;
+                BitmapFactory.decodeByteArray(data, 0, data.length, options);
+                int shrink = 1;
+                while (options.outWidth / (shrink * 2) >= 600 && options.outHeight / (shrink * 2) >= 600) {
+                    shrink *= 2;
+                }
+                options.inJustDecodeBounds = false;
+                options.inSampleSize = shrink;
+                Bitmap photo = BitmapFactory.decodeByteArray(data, 0, data.length, options);
+                if (photo == null) return;
+
+                // Back on the main thread: remember it and show it
+                new Handler(Looper.getMainLooper()).post(() -> {
+                    photoCache.put(url, photo);
+                    if (url.equals(imageView.getTag())) { // only if this box still wants this photo
+                        imageView.setImageBitmap(photo);
+                        imageView.setScaleType(ImageView.ScaleType.CENTER_CROP);
+                        imageView.setPadding(0, 0, 0, 0);
+                        ImageViewCompat.setImageTintList(imageView, null);
+                    }
+                });
+            } catch (Exception e) {
+                // no internet or the photo is gone: the cup icon just stays
+            }
+        }).start();
     }
 
     // Photos we already loaded, so we don't load the same photo again every time a list refreshes.

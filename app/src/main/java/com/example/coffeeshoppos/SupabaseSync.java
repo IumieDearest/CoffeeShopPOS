@@ -1,9 +1,15 @@
 package com.example.coffeeshoppos;
 
+import android.content.Context;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.net.Uri;
 import android.os.Handler;
 import android.os.Looper;
 import android.util.Log;
 
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -142,6 +148,57 @@ public final class SupabaseSync {
     /** Saves a new or edited product. */
     public static void pushProduct(Product product) {
         run("save product", () -> SupabaseClient.upsertProduct(product));
+    }
+
+    /**
+     * Saves a product AND its new gallery photo.
+     * 1) shrinks the photo, 2) uploads it to Supabase Storage, 3) saves the product
+     * with the photo's web link, so every phone can show it.
+     * If the upload fails, the product is still saved (without the new photo).
+     */
+    public static void pushProductWithPhoto(Context context, Product product, String photoUri) {
+        Context appContext = context.getApplicationContext();
+        run("save product " + product.name + " with photo", () -> {
+            try {
+                byte[] jpeg = makeSmallJpeg(appContext, photoUri);
+                String fileName = "product-" + product.id + "-" + System.currentTimeMillis() + ".jpg";
+                product.imageUri = SupabaseClient.uploadPhoto(jpeg, fileName); // now a https:// link
+            } catch (Exception e) {
+                Log.e(TAG, "Photo upload failed: " + e.getMessage(), e);
+            }
+            SupabaseClient.upsertProduct(product);
+        });
+    }
+
+    // Reads the picked photo and returns it as a smaller JPEG (max about 800 pixels, quality 80)
+    // so the upload is quick and does not use up the free storage.
+    private static byte[] makeSmallJpeg(Context context, String photoUri) throws Exception {
+        // STEP 1: read only the width and height
+        BitmapFactory.Options options = new BitmapFactory.Options();
+        options.inJustDecodeBounds = true;
+        try (InputStream in = context.getContentResolver().openInputStream(Uri.parse(photoUri))) {
+            BitmapFactory.decodeStream(in, null, options);
+        }
+
+        // STEP 2: choose how much to shrink it, then load it for real
+        int shrink = 1;
+        while (options.outWidth / (shrink * 2) >= 800 && options.outHeight / (shrink * 2) >= 800) {
+            shrink *= 2;
+        }
+        options.inJustDecodeBounds = false;
+        options.inSampleSize = shrink;
+        Bitmap bitmap;
+        try (InputStream in = context.getContentResolver().openInputStream(Uri.parse(photoUri))) {
+            bitmap = BitmapFactory.decodeStream(in, null, options);
+        }
+        if (bitmap == null) {
+            throw new Exception("Could not read the photo");
+        }
+
+        // STEP 3: save it as a JPEG
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        bitmap.compress(Bitmap.CompressFormat.JPEG, 80, out);
+        return out.toByteArray();
     }
 
     /** Removes a product from the database. */

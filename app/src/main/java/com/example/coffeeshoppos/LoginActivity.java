@@ -46,6 +46,10 @@ public class LoginActivity extends AppCompatActivity {
         SupabaseSync.pullAll(error -> {
             if (error != null && !SupabaseClient.isConfigured()) {
                 Toast.makeText(this, "Supabase not set up - using local data", Toast.LENGTH_SHORT).show();
+            } else if (error != null) {
+                // Configured, but the request failed (no internet, missing table, wrong key...)
+                String shortError = error.length() > 120 ? error.substring(0, 120) + "…" : error;
+                Toast.makeText(this, "Could not load from Supabase: " + shortError, Toast.LENGTH_LONG).show();
             }
         });
 

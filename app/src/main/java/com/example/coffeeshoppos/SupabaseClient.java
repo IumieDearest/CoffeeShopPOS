@@ -197,11 +197,51 @@ public final class SupabaseClient {
             row.put("price", product.price);
             row.put("available", product.available);
             row.put("image_name", product.imageName == null ? "" : product.imageName);
-            row.put("image_uri", product.imageUri == null ? JSONObject.NULL : product.imageUri);
+            // Only a web link (https://...) is saved. A link like content://... only works on the
+            // phone that picked the photo, so it is left out (the old value in the database stays).
+            if (product.imageUri != null && product.imageUri.startsWith("http")) {
+                row.put("image_uri", product.imageUri);
+            }
             request("POST", "products?on_conflict=id", row.toString(), MERGE_DUPLICATES);
         } catch (JSONException e) {
             throw new IOException(e.getMessage(), e);
         }
+    }
+
+    /**
+     * Uploads one photo (already a small JPEG) to the Storage bucket "product-photos"
+     * and returns the public web link that anyone can open.
+     */
+    public static String uploadPhoto(byte[] jpegBytes, String fileName) throws IOException {
+        String base = BuildConfig.SUPABASE_URL.trim();
+        if (base.endsWith("/")) {
+            base = base.substring(0, base.length() - 1);
+        }
+
+        HttpURLConnection connection = (HttpURLConnection) new URL(
+                base + "/storage/v1/object/product-photos/" + encode(fileName)).openConnection();
+        connection.setRequestMethod("POST");
+        connection.setConnectTimeout(TIMEOUT_MS);
+        connection.setReadTimeout(TIMEOUT_MS);
+        connection.setRequestProperty("apikey", BuildConfig.SUPABASE_ANON_KEY);
+        connection.setRequestProperty("Authorization", "Bearer " + BuildConfig.SUPABASE_ANON_KEY);
+        connection.setRequestProperty("Content-Type", "image/jpeg");
+        connection.setRequestProperty("x-upsert", "true"); // replace if the same name exists
+        connection.setDoOutput(true);
+        try (OutputStream out = connection.getOutputStream()) {
+            out.write(jpegBytes);
+        }
+
+        int status = connection.getResponseCode();
+        String text = readAll(status >= 200 && status < 300
+                ? connection.getInputStream() : connection.getErrorStream());
+        connection.disconnect();
+        if (status < 200 || status >= 300) {
+            throw new IOException("Photo upload failed (" + status + "): " + text);
+        }
+
+        // The bucket is public, so the photo can be opened with this link
+        return base + "/storage/v1/object/public/product-photos/" + encode(fileName);
     }
 
     public static void deleteProduct(int id) throws IOException {

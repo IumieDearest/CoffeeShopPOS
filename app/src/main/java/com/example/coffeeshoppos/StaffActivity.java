@@ -107,6 +107,7 @@ public class StaffActivity extends AppCompatActivity {
 
             // Save the new account: {username, password, role}
             AppData.users.add(new String[]{username, password, role});
+            SupabaseSync.pushUser(username, password, role); // also save it in the database
             Toast.makeText(this, username + " added as " + role, Toast.LENGTH_SHORT).show();
 
             // Clear the form and refresh the list
@@ -245,6 +246,7 @@ public class StaffActivity extends AppCompatActivity {
                     .setNegativeButton("Cancel", null)
                     .setPositiveButton("Remove", (dialog, which) -> {
                         AppData.users.remove(user);
+                        SupabaseSync.removeUser(username); // also remove it from the database
                         showStaff();
                     })
                     .show());
