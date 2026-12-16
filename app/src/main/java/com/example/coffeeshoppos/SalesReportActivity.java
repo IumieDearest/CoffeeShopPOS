@@ -333,15 +333,14 @@ public class SalesReportActivity extends AppCompatActivity {
         drawBars(labels, dates, values, false);
     }
 
-    // 30 DAYS: one bar for every day (of the last 30) that made a sale, oldest on the left.
-    // Each bar shows its day and date. Swipe sideways to see the others.
+    // 30 DAYS: one bar for every one of the last 30 days (oldest on the left); days without
+    // sales show 0. Each bar shows its day and date, like the 7 days view. Swipe sideways to see more.
     private void showMonthChart() {
         double[] daily = dailyTotals(30);
         ArrayList<String> labelList = new ArrayList<>();
         ArrayList<String> dateList = new ArrayList<>();
         ArrayList<Double> valueList = new ArrayList<>();
         for (int i = 0; i < 30; i++) {
-            if (daily[i] <= 0) continue; // skip days without a sale
             Date dayStart = new Date(AppData.startOfDay(29 - i));
             labelList.add(new SimpleDateFormat("EEE", Locale.US).format(dayStart));
             dateList.add(new SimpleDateFormat("MMM d", Locale.US).format(dayStart));
@@ -352,9 +351,7 @@ public class SalesReportActivity extends AppCompatActivity {
         for (int i = 0; i < values.length; i++) values[i] = valueList.get(i);
 
         tvChartTitle.setText("Last 30 days");
-        tvChartNote.setText(values.length == 0
-                ? "No sales in the last 30 days."
-                : "Each bar is a day with sales. Swipe to see the other days.");
+        tvChartNote.setText("Each bar is one day. Swipe to see the other days.");
         drawBars(labelList.toArray(new String[0]), dateList.toArray(new String[0]), values, true);
     }
 
