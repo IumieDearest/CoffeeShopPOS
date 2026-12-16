@@ -15,7 +15,11 @@
         <!-- cup -->
         <path
             android:fillColor="#00000000"
+<<<<<<< HEAD
             android:strokeColor="@color/cream"
+=======
+            android:strokeColor="#FFF1F1"
+>>>>>>> origin/master
             android:strokeWidth="1.6"
             android:strokeLineCap="round"
             android:strokeLineJoin="round"
@@ -23,7 +27,11 @@
         <!-- handle -->
         <path
             android:fillColor="#00000000"
+<<<<<<< HEAD
             android:strokeColor="@color/cream"
+=======
+            android:strokeColor="#FFF1F1"
+>>>>>>> origin/master
             android:strokeWidth="1.6"
             android:strokeLineCap="round"
             android:strokeLineJoin="round"
@@ -31,7 +39,11 @@
         <!-- steam -->
         <path
             android:fillColor="#00000000"
+<<<<<<< HEAD
             android:strokeColor="@color/cream"
+=======
+            android:strokeColor="#FFF1F1"
+>>>>>>> origin/master
             android:strokeWidth="1.6"
             android:strokeLineCap="round"
             android:strokeLineJoin="round"

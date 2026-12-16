@@ -7,7 +7,11 @@
     android:viewportHeight="24">
     <path
         android:fillColor="#00000000"
+<<<<<<< HEAD
         android:strokeColor="@color/espresso"
+=======
+        android:strokeColor="#4F0E0E"
+>>>>>>> origin/master
         android:strokeWidth="1.8"
         android:strokeLineCap="round"
         android:strokeLineJoin="round"
