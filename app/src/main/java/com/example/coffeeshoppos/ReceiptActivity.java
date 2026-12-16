@@ -92,6 +92,10 @@ public class ReceiptActivity extends AppCompatActivity {
         } else {
             addRow(totalsContainer, "VAT 12% (included)", AppData.peso(order.vat), false);
         }
+        // Promo code line (only when a promo was used on this order)
+        if (order.promoCode != null && order.promoDiscount > 0) {
+            addRow(totalsContainer, "Promo " + order.promoCode, "−" + AppData.peso(order.promoDiscount), false);
+        }
         addRow(totalsContainer, "TOTAL", AppData.peso(order.total), true);
         addRow(totalsContainer, order.paymentMethod, AppData.peso(order.cashReceived), false);
         addRow(totalsContainer, "Change", AppData.peso(order.change), false);
@@ -109,6 +113,9 @@ public class ReceiptActivity extends AppCompatActivity {
             }
             if (order.seniorPwd) {
                 text.append("\nSenior/PWD discount: −").append(AppData.peso(order.discount));
+            }
+            if (order.promoCode != null && order.promoDiscount > 0) {
+                text.append("\nPromo ").append(order.promoCode).append(": −").append(AppData.peso(order.promoDiscount));
             }
             text.append("\nTOTAL: ").append(AppData.peso(order.total));
             text.append("\n").append(order.paymentMethod).append(": ").append(AppData.peso(order.cashReceived));
@@ -132,6 +139,7 @@ public class ReceiptActivity extends AppCompatActivity {
                 .setNegativeButton("Cancel", null)
                 .setPositiveButton("Void", (dialog, which) -> {
                     order.voided = true;
+                    SupabaseSync.pushVoidedOrder(order);
                     showStatus();
                     Toast.makeText(this, "Order voided", Toast.LENGTH_SHORT).show();
                 })

@@ -139,6 +139,7 @@ public class ManageMenuActivity extends AppCompatActivity {
             switchAvailable.setChecked(product.available);
             switchAvailable.setOnCheckedChangeListener((buttonView, isChecked) -> {
                 product.available = isChecked;
+                SupabaseSync.pushProduct(product); // save the change in the database
                 tvDetails.setText(product.category + "  ·  " + AppData.peso(product.price)
                         + (isChecked ? "" : "  ·  Hidden"));
             });

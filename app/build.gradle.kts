@@ -1,5 +1,25 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
+}
+
+// Reads the project-root .env file so the Supabase URL and anon key end up in
+// BuildConfig. Falls back to real environment variables when .env is absent.
+val env = Properties().apply {
+    val file = rootProject.file(".env")
+    if (file.exists()) file.inputStream().use { load(it) }
+}
+
+fun envValue(key: String): String {
+    var value = (env.getProperty(key) ?: System.getenv(key) ?: "").trim()
+    // .env files often wrap values in quotes: SUPABASE_URL="https://..."
+    if (value.length >= 2 &&
+        ((value.startsWith("\"") && value.endsWith("\"")) ||
+            (value.startsWith("'") && value.endsWith("'")))) {
+        value = value.substring(1, value.length - 1).trim()
+    }
+    return value.replace("\\", "\\\\").replace("\"", "\\\"")
 }
 
 android {
@@ -16,6 +36,13 @@ android {
         versionName = "1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+
+        buildConfigField("String", "SUPABASE_URL", "\"${envValue("SUPABASE_URL")}\"")
+        buildConfigField("String", "SUPABASE_ANON_KEY", "\"${envValue("SUPABASE_ANON_KEY")}\"")
+    }
+
+    buildFeatures {
+        buildConfig = true
     }
 
     buildTypes {

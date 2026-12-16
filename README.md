@@ -17,15 +17,13 @@ The cashier can browse the menu, build an order, and see the total, all from a p
 
 ## Tech Stack
 
-| Part | Details |
-|------|---------|
-| Language | Java |
-| UI | XML layouts |
-| IDE | Android Studio |
-| Data storage | In-memory (no database) |
-| Orientation | Phone only, portrait |
-
-> **Note:** Because data is stored in memory, orders and menu changes are reset when the app is closed.
+| Part         | Details                                          |
+|--------------|--------------------------------------------------|
+| Language     | Java                                             |
+| UI           | XML layouts                                      |
+| IDE          | Android Studio                                   |
+| Data storage | Supabase (PostgreSQL) with an in-memory fallback |
+| Orientation  | Phone only, portrait                             |
 
 ## Screenshots
 
@@ -36,6 +34,7 @@ The cashier can browse the menu, build an order, and see the total, all from a p
 
 ### Requirements
 - Android Studio (latest stable version)
+- JDK 21 (Android Studio's bundled JDK is suitable)
 - Android SDK installed through Android Studio
 - An emulator or a physical Android phone
 
@@ -56,6 +55,8 @@ CoffeeShopPOS/
 │   └── src/main/
 │       ├── java/...        # Java classes (activities, models, adapters)
 │       └── res/layout/     # XML screen layouts
+├── supabase/schema.sql     # Database tables, access rules and seed data
+├── .env.example            # Copy to .env and add your Supabase keys
 ├── screenshots/            # App screenshots for this README
 └── README.md
 ```

@@ -4,6 +4,7 @@ import android.content.Intent;
 import android.os.Bundle;
 import android.view.View;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import androidx.activity.EdgeToEdge;
 import androidx.appcompat.app.AppCompatActivity;
@@ -38,6 +39,19 @@ public class LoginActivity extends AppCompatActivity {
 
         // Put the starting accounts and sample drinks in memory (only happens the first time)
         AppData.loadSampleData();
+
+        // Load the latest staff, menu and orders from Supabase. When .env is not
+        // filled in (or the phone is offline) this just reports an error and the
+        // app keeps using the in-memory data.
+        SupabaseSync.pullAll(error -> {
+            if (error != null && !SupabaseClient.isConfigured()) {
+                Toast.makeText(this, "Supabase not set up - using local data", Toast.LENGTH_SHORT).show();
+            } else if (error != null) {
+                // Configured, but the request failed (no internet, missing table, wrong key...)
+                String shortError = error.length() > 120 ? error.substring(0, 120) + "…" : error;
+                Toast.makeText(this, "Could not load from Supabase: " + shortError, Toast.LENGTH_LONG).show();
+            }
+        });
 
         // 1. Connect the Java variables to the views in activity_login.xml
         TextInputEditText etUsername = findViewById(R.id.etUsername);
