@@ -7,33 +7,21 @@
     android:viewportHeight="24">
     <path
         android:fillColor="#00000000"
-<<<<<<< HEAD
-        android:strokeColor="@color/espresso"
-=======
         android:strokeColor="#4F0E0E"
->>>>>>> origin/master
         android:strokeWidth="1.6"
         android:strokeLineCap="round"
         android:strokeLineJoin="round"
         android:pathData="M4,9h13v5a5,5 0,0 1,-5 5H9a5,5 0,0 1,-5 -5V9z" />
     <path
         android:fillColor="#00000000"
-<<<<<<< HEAD
-        android:strokeColor="@color/espresso"
-=======
         android:strokeColor="#4F0E0E"
->>>>>>> origin/master
         android:strokeWidth="1.6"
         android:strokeLineCap="round"
         android:strokeLineJoin="round"
         android:pathData="M17,10h1.5a2.5,2.5 0,0 1,0 5H17" />
     <path
         android:fillColor="#00000000"
-<<<<<<< HEAD
-        android:strokeColor="@color/espresso"
-=======
         android:strokeColor="#4F0E0E"
->>>>>>> origin/master
         android:strokeWidth="1.6"
         android:strokeLineCap="round"
         android:strokeLineJoin="round"
