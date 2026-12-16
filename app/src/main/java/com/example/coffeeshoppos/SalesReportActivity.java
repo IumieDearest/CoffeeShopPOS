@@ -5,6 +5,8 @@ import android.os.Bundle;
 import android.view.Gravity;
 import android.view.LayoutInflater;
 import android.view.View;
+import android.widget.HorizontalScrollView;
+import android.widget.ImageButton;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
@@ -29,8 +31,9 @@ import java.util.Locale;
  * ADMIN 5: Sales Report
  * The screen looks different for each range:
  *   Today   -> dark total card, 3 quick-stat tiles, "sales by time of day" chart
- *   7 days  -> white total card, bar chart of each of the last 7 days
- *   30 days -> light-blue total card, 3 quick-stat tiles, chart of five 6-day blocks
+ *   7 days  -> white total card, one week (Sun to Sat) at a time, < and > move between weeks
+ *   30 days -> light-blue total card, 3 quick-stat tiles, one bar per day that made a sale
+ *              (swipe sideways to see the other days)
  * All ranges also show a comparison with the period before, the payment methods
  * and the top 5 products. Voided orders are NOT counted.
  */
@@ -42,6 +45,13 @@ public class SalesReportActivity extends AppCompatActivity {
     private LinearLayout cardTotal, layoutTiles;
     private LinearLayout chartContainer, paymentContainer, topProductsContainer;
     private MaterialButtonToggleGroup toggleRange;
+    private HorizontalScrollView chartScroll;
+    private LinearLayout layoutWeekNav;
+    private TextView tvWeekRange;
+    private ImageButton btnPrevWeek, btnNextWeek;
+
+    // Which week the "7 days" view shows: 0 = this week, -1 = last week, -2 = two weeks ago ...
+    private int weekOffset = 0;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -80,12 +90,27 @@ public class SalesReportActivity extends AppCompatActivity {
         paymentContainer = findViewById(R.id.paymentContainer);
         topProductsContainer = findViewById(R.id.topProductsContainer);
         toggleRange = findViewById(R.id.toggleRange);
+        chartScroll = findViewById(R.id.chartScroll);
+        layoutWeekNav = findViewById(R.id.layoutWeekNav);
+        tvWeekRange = findViewById(R.id.tvWeekRange);
+        btnPrevWeek = findViewById(R.id.btnPrevWeek);
+        btnNextWeek = findViewById(R.id.btnNextWeek);
         BottomNavigationView bottomNav = findViewById(R.id.bottomNav);
 
         // 2. Bottom tabs
         AdminNav.setup(this, bottomNav, R.id.nav_sales);
 
-        // 3. Changing the range redraws the whole screen
+        // 3. < and > move between weeks (the 7 days view only)
+        btnPrevWeek.setOnClickListener(v -> {
+            weekOffset--;
+            showReport();
+        });
+        btnNextWeek.setOnClickListener(v -> {
+            weekOffset++;
+            showReport();
+        });
+
+        // 4. Changing the range redraws the whole screen
         toggleRange.addOnButtonCheckedListener((group, checkedId, isChecked) -> {
             if (isChecked) {
                 showReport();
@@ -101,14 +126,15 @@ public class SalesReportActivity extends AppCompatActivity {
 
     // Fills the whole screen for the selected range (Today / 7 days / 30 days)
     private void showReport() {
+        weekOffset = Math.min(0, Math.max(weekOffset, -maxWeeksBack())); // keep inside the weeks that exist
         // --- Which range is selected? ---
         int checked = toggleRange.getCheckedButtonId();
         boolean isToday = checked == R.id.btnRangeToday;
         boolean isMonth = checked == R.id.btnRangeMonth;
 
-        int days = 7;                              // "7 days" = today + the 6 days before
-        String rangeName = "Last 7 days";
-        String compareName = "the previous 7 days";
+        int days = 7;
+        String rangeName = weekTitle();
+        String compareName = "the previous week";
         if (isToday) {
             days = 1;
             rangeName = "Today";
@@ -120,7 +146,11 @@ public class SalesReportActivity extends AppCompatActivity {
             compareName = "the previous 30 days";
         }
 
-        ArrayList<Order> orders = AppData.paidOrdersSince(AppData.startOfDay(days - 1));
+        // The "7 days" view is one calendar week (Sun to Sat); the others end now.
+        boolean isWeek = !isToday && !isMonth;
+        long periodStart = isWeek ? startOfWeek(weekOffset) : AppData.startOfDay(days - 1);
+        long periodEnd = isWeek ? startOfWeek(weekOffset + 1) : Long.MAX_VALUE;
+        ArrayList<Order> orders = ordersBetween(periodStart, periodEnd);
 
         // --- Total sales, items sold and how much per payment method ---
         double total = 0, cash = 0, ewallet = 0, card = 0;
@@ -137,13 +167,11 @@ public class SalesReportActivity extends AppCompatActivity {
 
         // --- The period right before this one (for the "▲ 12%" line) ---
         // Example: for "Today" this is yesterday, for "30 days" it is the 30 days before those.
-        long previousStart = AppData.startOfDay(days * 2 - 1);
-        long previousEnd = AppData.startOfDay(days - 1);
+        long previousStart = isWeek ? startOfWeek(weekOffset - 1) : AppData.startOfDay(days * 2 - 1);
+        long previousEnd = periodStart;
         double previousTotal = 0;
-        for (Order order : AppData.paidOrdersSince(previousStart)) {
-            if (order.timestamp < previousEnd) {
-                previousTotal += order.total;
-            }
+        for (Order order : ordersBetween(previousStart, previousEnd)) {
+            previousTotal += order.total;
         }
 
         // --- Colors of the total card: Today = dark, 7 days = white, 30 days = light blue ---
@@ -193,6 +221,10 @@ public class SalesReportActivity extends AppCompatActivity {
         }
 
         // --- The chart ---
+        layoutWeekNav.setVisibility(isWeek ? View.VISIBLE : View.GONE);
+        if (isWeek) {
+            updateWeekNav();
+        }
         if (isToday) {
             showTodayChart(orders);
         } else if (isMonth) {
@@ -275,40 +307,55 @@ public class SalesReportActivity extends AppCompatActivity {
 
         tvChartTitle.setText("Sales by time of day");
         tvChartNote.setText(values[busiest] == 0 ? "No sales yet today." : "Busiest time: " + longNames[busiest]);
-        drawBars(labels, values);
+        drawBars(labels, null, values, false);
     }
 
-    // 7 DAYS: one bar for each of the last 7 days (oldest on the left, today on the right)
+    // 7 DAYS: one bar for each day of the chosen week, always Sun to Sat
     private void showWeekChart() {
-        double[] values = dailyTotals(7);
+        long weekStart = startOfWeek(weekOffset);
         String[] labels = new String[7];
+        String[] dates = new String[7];
+        double[] values = new double[7];
+        Calendar day = Calendar.getInstance();
+        day.setTimeInMillis(weekStart);
         for (int i = 0; i < 7; i++) {
-            long dayStart = AppData.startOfDay(6 - i);
-            labels[i] = new SimpleDateFormat("EEE", Locale.US).format(new Date(dayStart)); // "Mon"
+            long dayStart = day.getTimeInMillis();
+            day.add(Calendar.DAY_OF_MONTH, 1);
+            labels[i] = new SimpleDateFormat("EEE", Locale.US).format(new Date(dayStart)); // "Sun"
+            dates[i] = new SimpleDateFormat("MMM d", Locale.US).format(new Date(dayStart)); // "Dec 13"
+            for (Order order : ordersBetween(dayStart, day.getTimeInMillis())) {
+                values[i] += order.total;
+            }
         }
 
-        tvChartTitle.setText("Last 7 days");
+        tvChartTitle.setText(weekTitle());
         tvChartNote.setText("Each bar is one day. The best day is highlighted.");
-        drawBars(labels, values);
+        drawBars(labels, dates, values, false);
     }
 
-    // 30 DAYS: five bars, each one adds up 6 days (oldest on the left)
+    // 30 DAYS: one bar for every day (of the last 30) that made a sale, oldest on the left.
+    // Each bar shows its day and date. Swipe sideways to see the others.
     private void showMonthChart() {
         double[] daily = dailyTotals(30);
-        double[] values = new double[5];
-        String[] labels = new String[5];
-        for (int block = 0; block < 5; block++) {
-            for (int d = 0; d < 6; d++) {
-                values[block] += daily[block * 6 + d];
-            }
-            // Label = the date the block starts on, e.g. "Nov 9"
-            long blockStart = AppData.startOfDay(29 - block * 6);
-            labels[block] = new SimpleDateFormat("MMM d", Locale.US).format(new Date(blockStart));
+        ArrayList<String> labelList = new ArrayList<>();
+        ArrayList<String> dateList = new ArrayList<>();
+        ArrayList<Double> valueList = new ArrayList<>();
+        for (int i = 0; i < 30; i++) {
+            if (daily[i] <= 0) continue; // skip days without a sale
+            Date dayStart = new Date(AppData.startOfDay(29 - i));
+            labelList.add(new SimpleDateFormat("EEE", Locale.US).format(dayStart));
+            dateList.add(new SimpleDateFormat("MMM d", Locale.US).format(dayStart));
+            valueList.add(daily[i]);
         }
 
+        double[] values = new double[valueList.size()];
+        for (int i = 0; i < values.length; i++) values[i] = valueList.get(i);
+
         tvChartTitle.setText("Last 30 days");
-        tvChartNote.setText("Each bar adds up 6 days, starting on the date shown.");
-        drawBars(labels, values);
+        tvChartNote.setText(values.length == 0
+                ? "No sales in the last 30 days."
+                : "Each bar is a day with sales. Swipe to see the other days.");
+        drawBars(labelList.toArray(new String[0]), dateList.toArray(new String[0]), values, true);
     }
 
     // Sales of each day for the last "days" days. [0] = oldest day, [days - 1] = today.
@@ -319,18 +366,82 @@ public class SalesReportActivity extends AppCompatActivity {
             long dayStart = AppData.startOfDay(daysAgo);
             long dayEnd = AppData.startOfDay(daysAgo - 1); // midnight of the next day
 
-            for (Order order : AppData.paidOrdersSince(dayStart)) {
-                if (order.timestamp < dayEnd) {
-                    result[i] += order.total;
-                }
+            for (Order order : ordersBetween(dayStart, dayEnd)) {
+                result[i] += order.total;
+            }
+        }
+        return result;
+    }
+
+    // ---------- WEEKS (Sunday to Saturday) ----------
+
+    // Midnight of the Sunday that starts the week "offset" weeks from this one (0 = this week).
+    private long startOfWeek(int offset) {
+        Calendar calendar = Calendar.getInstance();
+        calendar.setTimeInMillis(AppData.startOfDay(0));
+        calendar.add(Calendar.DAY_OF_MONTH, -(calendar.get(Calendar.DAY_OF_WEEK) - Calendar.SUNDAY));
+        calendar.add(Calendar.WEEK_OF_YEAR, offset);
+        return calendar.getTimeInMillis();
+    }
+
+    // How many weeks back the oldest paid order is (so < stops where the data stops)
+    private int maxWeeksBack() {
+        long oldest = Long.MAX_VALUE;
+        for (Order order : AppData.paidOrdersSince(0)) {
+            oldest = Math.min(oldest, order.timestamp);
+        }
+        int weeks = 0;
+        while (oldest != Long.MAX_VALUE && startOfWeek(-weeks) > oldest) {
+            weeks++;
+        }
+        return weeks;
+    }
+
+    // "This week", "Last week" or "Dec 6 – Dec 12"
+    private String weekTitle() {
+        if (weekOffset == 0) return "This week";
+        if (weekOffset == -1) return "Last week";
+        return weekRange();
+    }
+
+    // "Dec 13 – Dec 19" (Sunday to Saturday)
+    private String weekRange() {
+        SimpleDateFormat format = new SimpleDateFormat("MMM d", Locale.US);
+        Calendar saturday = Calendar.getInstance();
+        saturday.setTimeInMillis(startOfWeek(weekOffset));
+        saturday.add(Calendar.DAY_OF_MONTH, 6);
+        return format.format(new Date(startOfWeek(weekOffset))) + " – " + format.format(saturday.getTime());
+    }
+
+    // Shows the date range and greys out < or > when there is no week further that way
+    private void updateWeekNav() {
+        tvWeekRange.setText(weekRange());
+        boolean canGoBack = weekOffset > -maxWeeksBack();
+        boolean canGoForward = weekOffset < 0;
+        btnPrevWeek.setEnabled(canGoBack);
+        btnPrevWeek.setAlpha(canGoBack ? 1f : 0.3f);
+        btnNextWeek.setEnabled(canGoForward);
+        btnNextWeek.setAlpha(canGoForward ? 1f : 0.3f);
+    }
+
+    // Paid orders from "from" (included) up to "to" (not included)
+    private ArrayList<Order> ordersBetween(long from, long to) {
+        ArrayList<Order> result = new ArrayList<>();
+        for (Order order : AppData.paidOrdersSince(from)) {
+            if (order.timestamp < to) {
+                result.add(order);
             }
         }
         return result;
     }
 
     // Draws one column for each value: a small number on top, the bar, and the label underneath.
+    // The label has the day name (or time) and, when "dates" is given, the date under it.
+    // scrollable = true  -> every column has a fixed width and the chart can be swiped sideways,
+    //                       starting at the newest day on the right.
+    // scrollable = false -> the columns share the width of the card.
     // The highest bar is caramel, the others are light blue.
-    private void drawBars(String[] labels, double[] values) {
+    private void drawBars(String[] labels, String[] dates, double[] values, boolean scrollable) {
         chartContainer.removeAllViews();
 
         double highest = 0;
@@ -343,8 +454,10 @@ public class SalesReportActivity extends AppCompatActivity {
             LinearLayout column = new LinearLayout(this);
             column.setOrientation(LinearLayout.VERTICAL);
             column.setGravity(Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
-            LinearLayout.LayoutParams columnParams = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f);
-            columnParams.setMargins(dpToPx(3), 0, dpToPx(3), 0);
+            LinearLayout.LayoutParams columnParams = scrollable
+                    ? new LinearLayout.LayoutParams(dpToPx(56), LinearLayout.LayoutParams.MATCH_PARENT)
+                    : new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f);
+            columnParams.setMargins(dpToPx(scrollable ? 4 : 2), 0, dpToPx(scrollable ? 4 : 2), 0);
 
             // Small number above the bar, e.g. "5.8k"
             TextView tvValue = new TextView(this);
@@ -366,7 +479,7 @@ public class SalesReportActivity extends AppCompatActivity {
             bar.getBackground().mutate().setTint(ContextCompat.getColor(this, colorRes));
             column.addView(bar, barParams);
 
-            // Label under the bar
+            // Label under the bar: day name, e.g. "Tue"
             TextView tvLabel = new TextView(this);
             tvLabel.setText(labels[i]);
             tvLabel.setTextSize(12);
@@ -375,8 +488,27 @@ public class SalesReportActivity extends AppCompatActivity {
             tvLabel.setPadding(0, dpToPx(4), 0, 0);
             column.addView(tvLabel);
 
+            // ...and the date under it, e.g. "Dec 15"
+            if (dates != null) {
+                TextView tvDate = new TextView(this);
+                tvDate.setText(dates[i]);
+                tvDate.setTextSize(10);
+                tvDate.setMaxLines(1);
+                tvDate.setTextColor(ContextCompat.getColor(this, R.color.muted));
+                column.addView(tvDate);
+            }
+
             chartContainer.addView(column, columnParams);
         }
+
+        // Swipeable chart starts on the newest day; the others start at the left
+        chartScroll.post(() -> {
+            if (scrollable) {
+                chartScroll.fullScroll(View.FOCUS_RIGHT);
+            } else {
+                chartScroll.scrollTo(0, 0);
+            }
+        });
     }
 
     // One payment-method row: "Cash ..... 58%  ₱28,374.00" with a bar

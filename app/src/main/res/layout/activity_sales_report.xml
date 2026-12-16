@@ -2,8 +2,8 @@
 <!-- ADMIN 5: Sales Report
      The screen looks different for each range:
        Today   -> dark total card, 3 quick-stat tiles, "sales by time of day" chart
-       7 days  -> white total card, "last 7 days" chart
-       30 days -> light-blue total card, 3 quick-stat tiles, chart of 6-day blocks
+       7 days  -> white total card, one Sun-Sat week at a time with < > buttons
+       30 days -> light-blue total card, 3 quick-stat tiles, swipeable bars (one per day with sales)
      SalesReportActivity.showReport() fills and shows/hides these parts. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
@@ -224,13 +224,60 @@
                     android:textColor="@color/muted"
                     android:textSize="13sp" />
 
-                <!-- Bar columns are added here by SalesReportActivity.drawBars() -->
+                <!-- 7 days only: "<  Dec 13 – Dec 19  >" to move between weeks (Sun to Sat) -->
                 <LinearLayout
-                    android:id="@+id/chartContainer"
+                    android:id="@+id/layoutWeekNav"
                     android:layout_width="match_parent"
-                    android:layout_height="160dp"
+                    android:layout_height="wrap_content"
                     android:layout_marginTop="10dp"
-                    android:orientation="horizontal" />
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:visibility="gone">
+
+                    <ImageButton
+                        android:id="@+id/btnPrevWeek"
+                        android:layout_width="40dp"
+                        android:layout_height="40dp"
+                        android:background="@drawable/bg_icon_button"
+                        android:contentDescription="Previous week"
+                        android:src="@drawable/ic_back" />
+
+                    <TextView
+                        android:id="@+id/tvWeekRange"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:gravity="center"
+                        android:textColor="@color/espresso"
+                        android:textSize="14sp"
+                        android:textStyle="bold" />
+
+                    <ImageButton
+                        android:id="@+id/btnNextWeek"
+                        android:layout_width="40dp"
+                        android:layout_height="40dp"
+                        android:background="@drawable/bg_icon_button"
+                        android:contentDescription="Next week"
+                        android:src="@drawable/ic_forward" />
+                </LinearLayout>
+
+                <!-- Swipe sideways when there are more bars than fit (30 days) -->
+                <HorizontalScrollView
+                    android:id="@+id/chartScroll"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:fillViewport="true"
+                    android:overScrollMode="never"
+                    android:scrollbars="none">
+
+                    <!-- Bar columns are added here by SalesReportActivity.drawBars() -->
+                    <LinearLayout
+                        android:id="@+id/chartContainer"
+                        android:layout_width="match_parent"
+                        android:layout_height="180dp"
+                        android:orientation="horizontal" />
+                </HorizontalScrollView>
             </LinearLayout>
 
             <!-- Payment methods card -->
